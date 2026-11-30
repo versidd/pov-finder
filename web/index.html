@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POV Finder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2336d6b0' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2336d6b0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot" aria-hidden="true"></span>POV Finder</div>
+  <div class="who" id="who"></div>
+  <div class="spacer"></div>
+  <button id="scanBtn" class="btn primary" type="button">Scan</button>
+  <button id="settingsBtn" class="btn" type="button">Settings</button>
+  <button id="adminBtn" class="btn" type="button" hidden>Admin</button>
+  <button id="logoutBtn" class="btn" type="button" hidden>Log out</button>
+</header>
+
+<div class="statusbar" id="statusbar">
+  <div class="phase" id="phase">Loading…</div>
+  <div class="bar" id="bar" hidden><div id="barFill"></div></div>
+  <details id="logBox"><summary>Log</summary><pre id="log"></pre></details>
+</div>
+<div class="banner" id="banner" hidden></div>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="matches" type="button" role="tab">Matches</button>
+      <button class="tab" data-tab="clips" type="button" role="tab">All clips</button>
+    </div>
+    <div class="filters">
+      <label><input type="checkbox" id="fStreamersOnly" checked> Only matches with streamers</label>
+      <label><input type="checkbox" id="fLowConf"> Include low-confidence guesses</label>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <section class="stage">
+    <div class="player">
+      <div class="frame" id="frame">
+        <div class="placeholder" id="placeholder">Pick a clip to watch it from the streamer's side.</div>
+      </div>
+      <div class="nowbar" id="nowbar" hidden>
+        <div class="now" id="nowText"></div>
+        <div class="controls">
+          <button class="btn small" type="button" data-nudge="-60">−1m</button>
+          <button class="btn small" type="button" data-nudge="-30">−30s</button>
+          <button class="btn small" type="button" data-nudge="-5">−5s</button>
+          <button class="btn small" type="button" data-nudge="5">+5s</button>
+          <button class="btn small" type="button" data-nudge="30">+30s</button>
+          <button class="btn small" type="button" data-nudge="60">+1m</button>
+          <span class="nudge" id="nudgeText"></span>
+          <button class="btn small" type="button" id="saveDelay" hidden>Save as stream delay</button>
+          <a class="btn small twitch" id="openTwitch" target="_blank" rel="noopener noreferrer">Open on Twitch ↗</a>
+        </div>
+        <div class="synchint" id="syncHint"></div>
+      </div>
+    </div>
+    <div class="detail" id="detail"></div>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form id="settingsForm" method="dialog">
+    <h2>Settings</h2>
+    <fieldset>
+      <legend>Your account</legend>
+      <label>Riot ID <input name="riot_id" placeholder="Name#TAG" autocomplete="off" required></label>
+      <div class="row">
+        <label>Region
+          <select name="region">
+            <option value="">Auto-detect</option>
+            <option value="eu">EU</option><option value="na">NA</option><option value="ap">AP</option>
+            <option value="kr">KR</option><option value="latam">LATAM</option><option value="br">BR</option>
+          </select>
+        </label>
+        <label>Platform
+          <select name="platform"><option value="pc">PC</option><option value="console">Console</option></select>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset id="fsKeys">
+      <legend>API keys <span class="muted">(stored only in data/config.json on this PC)</span></legend>
+      <label>HenrikDev API key <input name="henrik_api_key" type="password" autocomplete="off"></label>
+      <p class="hint">Free: log in with Discord at <a href="https://api.henrikdev.xyz/dashboard/" target="_blank" rel="noopener noreferrer">api.henrikdev.xyz/dashboard</a> → API Keys → generate a Basic key.</p>
+      <label>Twitch Client ID <input name="twitch_client_id" autocomplete="off"></label>
+      <label>Twitch Client Secret <input name="twitch_client_secret" type="password" autocomplete="off"></label>
+      <p class="hint">Register an app at <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener noreferrer">dev.twitch.tv/console</a> (OAuth redirect <code>http://localhost</code>, client type Confidential), then copy the Client ID and create a secret.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Scan</legend>
+      <div class="row">
+        <label>Look back (days) <input name="lookback_days" type="number" min="1" max="60"></label>
+        <label>Max matches <input name="max_matches" type="number" min="1" max="300"></label>
+      </div>
+      <label>Modes <input name="modes" placeholder="all — or e.g. competitive, unrated, premier, swiftplay"></label>
+      <label>Twitch search for renamed streamers
+        <select name="deep_search">
+          <option value="hinted">Only players with TTV/twitch in their name</option>
+          <option value="all">Every player (slower, finds more)</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="include_teammates"> Teammates' streams reacting to your kills</label>
+      <label class="check"><input type="checkbox" name="include_deaths"> Streamers' POV when they killed you</label>
+    </fieldset>
+    <fieldset>
+      <legend>Playback</legend>
+      <div class="row">
+        <label>Min confidence % <input name="min_confidence" type="number" min="0" max="100"></label>
+        <label>Start before kill (s) <input name="preroll_seconds" type="number" min="0" max="120"></label>
+        <label>Global offset (s) <input name="global_offset_seconds" type="number" min="-600" max="600"></label>
+      </div>
+    </fieldset>
+    <fieldset id="fsAuto">
+      <legend>Auto-check</legend>
+      <label>Rescan every (minutes, 0 = off) <input name="watch_interval_minutes" type="number" min="0" max="1440"></label>
+      <label>Discord webhook for new clips <input name="discord_webhook_url" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…"></label>
+      <label class="check"><input type="checkbox" name="clear_discord_webhook_url"> Remove saved webhook</label>
+    </fieldset>
+    <div class="actions">
+      <span class="muted" id="settingsMsg"></span>
+      <button class="btn" value="cancel" type="button" id="settingsCancel">Cancel</button>
+      <button class="btn primary" type="submit" id="settingsSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="admin">
+  <div class="adminwrap">
+    <div class="headline"><h2>Friends &amp; invites</h2><span class="spacer"></span>
+      <button class="btn" type="button" id="adminClose">Close</button></div>
+    <div id="adminBody"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

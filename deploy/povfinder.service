@@ -1,0 +1,30 @@
+[Unit]
+Description=POV Finder (server mode for friends)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=povfinder
+Group=povfinder
+WorkingDirectory=/opt/povfinder
+EnvironmentFile=/etc/povfinder.env
+ExecStart=/usr/bin/python3 /opt/povfinder/run.py --server
+Restart=on-failure
+RestartSec=5
+
+# Creates /var/lib/povfinder owned by the povfinder user; the only place it can write.
+StateDirectory=povfinder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

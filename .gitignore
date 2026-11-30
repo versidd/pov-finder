@@ -1,0 +1,17 @@
+# Your API keys, cache, scan results and player links: never commit these.
+data/
+*.env
+.env*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+.DS_Store
